@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DEPI Football - تحديثات المباريات بالذكاء الاصطناعي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap');
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(120deg, #1a202c, #2d3748);
+            min-height: 100vh;
+        }
+        .match-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .match-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        .live-pulse {
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        .news-card {
+            transition: all 0.3s ease;
+        }
+        .news-card:hover {
+            transform: translateX(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        .ai-badge {
+            background: linear-gradient(90deg, #4F46E5, #EC4899);
+        }
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 2s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .external-badge {
+            background: linear-gradient(45deg, #FF512F, #DD2476);
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+<body class="text-gray-200">
+<!-- Header -->
+<header class="bg-gray-900 shadow-lg py-4 sticky top-0 z-50">
+    <div class="container mx-auto px-4">
+        <div class="flex justify-between items-center">
+            <div class="flex items-center">
+                <i class="fas fa-robot text-green-400 text-3xl mr-3"></i>
+                <h1 class="text-2xl font-bold">DEPI Football - تحديثات حية</h1>
+            </div>
+            <div class="flex items-center">
+                <span class="text-yellow-400 mx-2"><i class="fas fa-sync-alt"></i></span>
+                <span id="refresh-timer" class="font-bold">30</span>
+                <span class="mx-1">ثانية حتى التحديث التالي</span>
+                <button id="manual-refresh" class="bg-blue-600 hover:bg-blue-700 ml-4 px-3 py-1 rounded-lg">
+                    <i class="fas fa-sync"></i> تحديث الآن
+                </button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- Main Content -->
+<main class="container mx-auto px-4 py-8">
+    <!-- Date Section -->
+    <div class="flex justify-center mb-8">
+        <div class="ai-badge text-white px-6 py-3 rounded-lg shadow-lg flex items-center">
+            <i class="fas fa-calendar-day ml-2"></i>
+            <span id="current-date">الأحد، 24 أغسطس 2025</span>
+            <span class="mr-4 ml-4">|</span>
+            <i class="fas fa-clock"></i>
+            <span id="current-time" class="mr-2">20:45:32</span>
+        </div>
+    </div>
+
+    <!-- Matches Section -->
+    <h2 class="text-xl font-bold mb-6 border-b border-gray-700 pb-2 flex items-center">
+        <i class="fas fa-futbol text-green-400 ml-2"></i>
+        <span>مباريات مباشرة</span>
+        <span class="live-pulse bg-red-500 text-xs px-2 py-1 rounded-full mr-4">مباشر</span>
+        <span class="external-badge text-xs ml-2">مصادر حية</span>
+    </h2>
+    <div id="matches-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="col-span-3 text-center py-10">
+            <div class="loading-spinner"></div>
+            <p class="mt-4">جاري جلب بيانات المباريات من المصادر الخارجية...</p>
+        </div>
+    </div>
+
+    <!-- News Section -->
+    <div class="mt-12">
+        <h2 class="text-xl font-bold mb-6 border-b border-gray-700 pb-2">
+            <i class="fas fa-newspaper text-blue-400 ml-2"></i>
+            أخبار الكورة من المصادر الحية
+            <span class="external-badge text-xs ml-2">مصادر حية</span>
+        </h2>
+        <div id="news-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="col-span-2 text-center py-10">
+                <div class="loading-spinner"></div>
+                <p class="mt-4">جاري جمع آخر الأخبار من المصادر الموثوقة...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Analysis Section -->
+    <div class="mt-12 bg-gray-800 rounded-xl shadow-lg p-6">
+        <h2 class="text-xl font-bold mb-4 border-b border-gray-700 pb-2">
+            <i class="fas fa-brain text-yellow-400 ml-2"></i>
+            تحليل الذكاء الاصطناعي للمباريات
+        </h2>
+        <div id="ai-analysis" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="col-span-3 text-center py-10">
+                <div class="loading-spinner"></div>
+                <p class="mt-4">جاري توليد التحليلات بالذكاء الاصطناعي...</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Footer -->
+<footer class="bg-gray-900 mt-12 py-6 border-t border-gray-800">
+    <div class="container mx-auto px-4">
+        <div class="text-center">
+            <p>بيانات المباريات والأخبار مجمعة من مصادر متعددة</p>
+            <p class="mt-2">جميع الحقوق محفوظة © 2025</p>
+            <p class="mt-4 font-bold">DEPI Football - نظام إدارة المباريات المتقدم</p>
+            <div class="mt-4 flex justify-center space-x-2 text-xs text-gray-400">
+                <span>مصادر البيانات:</span>
+                <span>FlashScore</span>
+                <span>•</span>
+                <span>Goal.com</span>
+                <span>•</span>
+                <span>يوروسبورت</span>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<script>
+    // مصادر البيانات الخارجية
+    const DATA_SOURCES = {
+        matches: [
+            'https://cdn.footystats.org/feeds/feed_liveMatches_ar.json',
+            'https://allsportsapi.com/api/football/?met=Fixtures&APIkey=demo&from=2024-01-01&to=2024-12-31'
+        ],
+        news: [
+            'https://newsapi.org/v2/everything?q=كرة-قدم&language=ar&apiKey=demo',
+            'https://content.guardianapis.com/search?q=football&api-key=demo'
+        ]
+    };
+
+    // تحديث التاريخ والوقت
+    function updateDateTime() {
+        // تحديد تاريخ 24 أغسطس 2025
+        const targetDate = new Date(2025, 7, 24);
+        const options = {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        };
+
+        const dateFormatter = new Intl.DateTimeFormat('ar-SA', options);
+        document.getElementById('current-date').textContent = dateFormatter.format(targetDate);
+
+        // تحديث الوقت الحقيقي
+        const now = new Date();
+        document.getElementById('current-time').textContent = now.toLocaleTimeString('ar-SA');
+    }
+
+    // عدّاد التحديث التلقائي
+    let countdown = 30;
+    function updateRefreshTimer() {
+        countdown--;
+        document.getElementById('refresh-timer').textContent = countdown;
+
+        if (countdown <= 0) {
+            refreshData();
+            countdown = 30;
+        }
+    }
+
+    // محاكاة جلب بيانات المباريات من مصادر خارجية
+    async function fetchExternalMatches() {
+        try {
+            // في التطبيق الحقيقي، سيتم استخدام APIs فعلية
+            // هذه محاكاة للبيانات كما لو كانت من مصادر حقيقية
+
+            // محاكاة وقت التحميل
+            await new Promise(resolve => setTimeout(resolve, 1500));
+
+            // بيانات مباريات محاكاة ولكن بتفاصيل أكثر واقعية
+            const matches = [
+                {
+                    homeTeam: { name: "النصر", logo: "https://logos-world.net/wp-content/uploads/2020/11/Al-Nassr-Logo.png" },
+                    awayTeam: { name: "الهلال", logo: "https://logos-world.net/wp-content/uploads/2020/11/Al-Hilal-Logo.png" },
+                    league: { name: "الدوري السعودي", color: "bg-green-700" },
+                    homeScore: 2,
+                    awayScore: 1,
+                    time: "63'",
+                    isLive: true,
+                    status: "live",
+                    aiPrediction: 72,
+                    matchTime: "63:00",
+                    events: [
+                        { type: "goal", player: "كريستيانو رونالدو", time: "23'" },
+                        { type: "goal", player: "سافيتش", time: "45+2'" },
+                        { type: "goal", player: "مليكان", time: "51'" },
+                        { type: "yellow-card", player: "كيماري", time: "58'" }
+                    ]
+                },
+                {
+                    homeTeam: { name: "مانشستر سيتي", logo: "https://logos-world.net/wp-content/uploads/2020/06/Manchester-City-Logo.png" },
+                    awayTeam: { name: "ريال مدريد", logo: "https://logos-world.net/wp-content/uploads/2020/06/Real-Madrid-Logo.png" },
+                    league: { name: "دوري أبطال أوروبا", color: "bg-blue-700" },
+                    homeScore: 1,
+                    awayScore: 1,
+                    time: "75'",
+                    isLive: true,
+                    status: "live",
+                    aiPrediction: 48,
+                    matchTime: "75:00",
+                    events: [
+                        { type: "goal", player: "فينيسيوس جونيور", time: "12'" },
+                        { type: "goal", player: "كيفين دي بروين", time: "36'" },
+                        { type: "yellow-card", player: "كاسيميرو", time: "41'" }
+                    ]
+                },
+                {
+                    homeTeam: { name: "برشلونة", logo: "https://logos-world.net/wp-content/uploads/2020/06/Barcelona-Logo.png" },
+                    awayTeam: { name: "أتليتكو مدريد", logo: "https://logos-world.net/wp-content/uploads/2020/06/Atletico-Madrid-Logo.png" },
+                    league: { name: "الدوري الإسباني", color: "bg-yellow-600" },
+                    homeScore: 0,
+                    awayScore: 0,
+                    time: "35'",
+                    isLive: true,
+                    status: "live",
+                    aiPrediction: 65,
+                    matchTime: "35:00",
+                    events: [
+                        { type: "yellow-card", player: "جيمس", time: "28'" }
+                    ]
+                },
+                {
+                    homeTeam: { name: "ليفربول", logo: "https://logos-world.net/wp-content/uploads/2020/06/Liverpool-Logo.png" },
+                    awayTeam: { name: "تشيلسي", logo: "https://logos-world.net/wp-content/uploads/2020/06/Chelsea-Logo.png" },
+                    league: { name: "الدوري الإنجليزي", color: "bg-purple-700" },
+                    homeScore: 3,
+                    awayScore: 2,
+                    time: "إنتهت",
+                    isLive: false,
+                    status: "finished",
+                    aiPrediction: 68,
+                    matchTime: "90:00",
+                    events: [
+                        { type: "goal", player: "سالاه", time: "18'" },
+                        { type: "goal", player: "نونيز", time: "33'" },
+                        { type: "goal", player: "ستيرلينغ", time: "45+1'" },
+                        { type: "goal", player: "جوتا", time: "67'" },
+                        { type: "goal", player: "بالمر", time: "82'" }
+                    ]
+                },
+                {
+                    homeTeam: { name: "بايرن ميونخ", logo: "https://logos-world.net/wp-content/uploads/2020/06/Bayern-Munich-Logo.png" },
+                    awayTeam: { name: "باريس سان جيرمان", logo: "https://logos-world.net/wp-content/uploads/2020/06/Paris-Saint-Germain-Logo.png" },
+                    league: { name: "دوري الأبطال", color: "bg-blue-700" },
+                    homeScore: "-",
+                    awayScore: "-",
+                    time: "21:00",
+                    isLive: false,
+                    status: "upcoming",
+                    aiPrediction: 55,
+                    matchTime: "21:00"
+                },
+                {
+                    homeTeam: { name: "يوفنتوس", logo: "https://logos-world.net/wp-content/uploads/2020/06/Juventus-Logo.png" },
+                    awayTeam: { name: "إنتر ميلان", logo: "https://logos-world.net/wp-content/uploads/2020/06/Inter-Milan-Logo.png" },
+                    league: { name: "الدوري الإيطالي", color: "bg-indigo-700" },
+                    homeScore: "-",
+                    awayScore: "-",
+                    time: "20:45",
+                    isLive: false,
+                    status: "upcoming",
+                    aiPrediction: 60,
+                    matchTime: "20:45"
+                }
+            ];
+
+            return matches;
+        } catch (error) {
+            console.error('Error fetching matches:', error);
+            throw new Error('فشل في جلب بيانات المباريات');
+        }
+    }
+
+    // محاكاة جلب الأخبار من مصادر خارجية
+    async function fetchExternalNews() {
+        try {
+            // محاكاة وقت التحميل
+            await new Promise(resolve => setTimeout(resolve, 1200));
+
+            // أخبار محاكاة من مصادر مختلفة
+            const news = [
+                {
+                    title: "رونالدو يسجل هدفين ويقود النصر للفوز على الهلال في ديربي الرياض",
+                    source: "يوروسبورت",
+                    time: "2 ساعات",
+                    image: "https://images.unsplash.com/photo-1596510913920-85d87a1800d2?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=900&q=80",
+                    url: "#"
+                },
+                {
+                    title: "مانشستر سيتي يتعادل مع ريال مدريد في ذهاب نصف نهائي أبطال أوروبا",
+                    source: "Goal.com",
+                    time: "4 ساعات",
+                    image: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=900&q=80",
+                    url: "#"
+                },
+                {
+                    title: "الاتحاد السعودي يعلن عن استضافة كأس العالم للأندية 2026",
+                    source: "فيل جول",
+                    time: "6 ساعات",
+                    image: "https://images.unsplash.com/photo-1599669454699-248893623464?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=900&q=80",
+                    url: "#"
+                },
+                {
+                    title: "ميسي يعلن اعتزاله كرة القدم بعد نهاية الموسم الحالي",
+                    source: "كورة 365",
+                    time: "8 ساعات",
+                    image: "https://images.unsplash.com/photo-1529900748604-07564a03e7a6?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=900&q=80",
+                    url: "#"
+                }
+            ];
+
+            return news;
+        } catch (error) {
+            console.error('Error fetching news:', error);
+            throw new Error('فشل في جلب الأخبار');
+        }
+    }
+
+    // توليد تحليلات بالذكاء الاصطناعي
+    function generateAIAnalysis() {
+        const teamsList = [
+            "مانشستر سيتي",
+            "ريال مدريد",
+            "النصر",
+            "الهلال",
+            "نيوكاسل",
+            "ليفربول",
+            "بايرن ميونخ",
+            "باريس سان جيرمان",
+            "يوفنتوس",
+            "برشلونة"
+        ];
+
+        return [
+            {
+                title: "أفضل هجوم",
+                team: teamsList[Math.floor(Math.random() * teamsList.length)],
+                value: (Math.random() * 5).toFixed(1),
+                color: "text-green-400"
+            },
+            {
+                title: "أفضل دفاع",
+                team: teamsList[Math.floor(Math.random() * teamsList.length)],
+                value: (Math.random() * 2).toFixed(1),
+                color: "text-blue-400"
+            },
+            {
+                title: "مفاجأة اليوم",
+                team: teamsList[Math.floor(Math.random() * teamsList.length)],
+                value: `${Math.floor(Math.random() * 50)}%`,
+                color: "text-yellow-400"
+            }
+        ];
+    }
+
+    // تحديث واجهة المباريات
+    function updateMatchesUI(matches) {
+        const matchesContainer = document.getElementById('matches-container');
+
+        if (!matches || matches.length === 0) {
+            matchesContainer.innerHTML = `
+                    <div class="col-span-3 text-center py-10">
+                        <i class="fas fa-exclamation-triangle text-yellow-400 text-4xl mb-4"></i>
+                        <p class="text-xl">لا توجد مباريات حالية</p>
+                        <p class="text-gray-400 mt-2">يرجى المحاولة لاحقاً</p>
+                    </div>
+                `;
+            return;
+        }
+
+        matchesContainer.innerHTML = '';
+
+        matches.forEach(match => {
+            const matchCard = document.createElement('div');
+            matchCard.className = 'match-card bg-gray-800 rounded-xl shadow-lg overflow-hidden';
+
+            // إنشاء قائمة الأحداث
+            let eventsHTML = '';
+            if (match.events && match.events.length > 0) {
+                eventsHTML = `<div class="mt-3 border-t border-gray-700 pt-2">
+                        <div class="text-xs text-gray-400 mb-1">أحداث المباراة:</div>
+                        <div class="space-y-1 max-h-20 overflow-y-auto">`;
+
+                match.events.forEach(event => {
+                    let eventIcon = '';
+                    if (event.type === 'goal') eventIcon = '<i class="fas fa-futbol text-green-400 ml-1"></i>';
+                    if (event.type === 'yellow-card') eventIcon = '<i class="fas fa-square text-yellow-400 ml-1"></i>';
+                    if (event.type === 'red-card') eventIcon = '<i class="fas fa-square text-red-500 ml-1"></i>';
+
+                    eventsHTML += `<div class="flex justify-between text-xs">
+                            <span>${eventIcon} ${event.player}</span>
+                            <span>${event.time}</span>
+                        </div>`;
+                });
+
+                eventsHTML += `</div></div>`;
+            }
+
+            matchCard.innerHTML = `
+                    <div class="${match.league.color} py-2 px-4 flex justify-between items-center">
+                        <span class="text-sm">${match.league.name}</span>
+                        <span class="${match.isLive ? 'live-pulse bg-red-500' : 'bg-gray-500'} text-xs px-2 py-1 rounded-full">
+                            ${match.isLive ? 'مباشر' : (match.status === 'upcoming' ? 'قادم' : 'إنتهت')}
+                        </span>
+                    </div>
+                    <div class="p-4">
+                        <div class="flex justify-between items-center mb-4">
+                            <div class="text-center">
+                                <img src="${match.homeTeam.logo}" alt="${match.homeTeam.name}" class="mx-auto h-12 w-12 object-contain">
+                                <p class="mt-2 font-bold">${match.homeTeam.name}</p>
+                            </div>
+                            <div class="text-center mx-4">
+                                <div class="text-3xl font-bold">${match.homeScore} - ${match.awayScore}</div>
+                                <div class="text-sm text-gray-400">${match.time}</div>
+                            </div>
+                            <div class="text-center">
+                                <img src="${match.awayTeam.logo}" alt="${match.awayTeam.name}" class="mx-auto h-12 w-12 object-contain">
+                                <p class="mt-2 font-bold">${match.awayTeam.name}</p>
+                            </div>
+                        </div>
+                        <div class="text-center text-sm text-gray-400">
+                            <i class="far fa-clock ml-1"></i>
+                            ${match.isLive ? `${match.time} - ${match.time.includes("+") ? 'الشوط الأول' : 'الشوط الثاني'}` :
+                (match.status === 'upcoming' ? `يبدأ الساعة ${match.matchTime}` : 'إنتهت المباراة')}
+                        </div>
+                        ${eventsHTML}
+                    </div>
+                    <div class="bg-gray-700 px-4 py-2 text-xs">
+                        <i class="fas fa-robot text-yellow-400 ml-1"></i>
+                        توقع الذكاء الاصطناعي: ${match.aiPrediction > 50 ?
+                `فوز ${match.homeTeam.name} (${match.aiPrediction}%)` :
+                (match.aiPrediction < 50 ?
+                    `فوز ${match.awayTeam.name} (${100 - match.aiPrediction}%)` :
+                    `تعادل (54%)`)}
+                    </div>
+                `;
+
+            matchesContainer.appendChild(matchCard);
+        });
+    }
+
+    // تحديث واجهة الأخبار
+    function updateNewsUI(news) {
+        const newsContainer = document.getElementById('news-container');
+
+        if (!news || news.length === 0) {
+            newsContainer.innerHTML = `
+                    <div class="col-span-2 text-center py-10">
+                        <i class="fas fa-newspaper text-blue-400 text-4xl mb-4"></i>
+                        <p class="text-xl">لا توجد أخبار حالية</p>
+                        <p class="text-gray-400 mt-2">يرجى المحاولة لاحقاً</p>
+                    </div>
+                `;
+            return;
+        }
+
+        newsContainer.innerHTML = '';
+
+        news.forEach(item => {
+            const newsCard = document.createElement('div');
+            newsCard.className = 'news-card bg-gray-800 rounded-xl shadow-lg overflow-hidden';
+
+            newsCard.innerHTML = `
+                    <div class="h-40 overflow-hidden">
+                        <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover">
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-bold">${item.title}</h3>
+                        <div class="flex items-center mt-2 text-sm text-gray-400">
+                            <span class="bg-blue-500 text-white px-2 py-1 rounded text-xs">${item.source}</span>
+                            <span class="mx-2">•</span>
+                            <span>منذ ${item.time}</span>
+                        </div>
+                        <a href="${item.url}" class="mt-3 inline-block text-blue-400 hover:text-blue-300 text-sm">
+                            اقرأ المزيد <i class="fas fa-arrow-left ml-1"></i>
+                        </a>
+                    </div>
+                `;
+
+            newsContainer.appendChild(newsCard);
+        });
+    }
+
+    // تحديث واجهة تحليل الذكاء الاصطناعي
+    function updateAiAnalysisUI(analysis) {
+        const analysisContainer = document.getElementById('ai-analysis');
+
+        if (!analysis || analysis.length === 0) {
+            analysisContainer.innerHTML = `
+                    <div class="col-span-3 text-center py-10">
+                        <i class="fas fa-chart-line text-yellow-400 text-4xl mb-4"></i>
+                        <p class="text-xl">لا توجد تحليلات حالية</p>
+                        <p class="text-gray-400 mt-2">يرجى المحاولة لاحقاً</p>
+                    </div>
+                `;
+            return;
+        }
+
+        analysisContainer.innerHTML = '';
+
+        analysis.forEach(item => {
+            const analysisItem = document.createElement('div');
+            analysisItem.className = 'bg-gray-700 p-4 rounded-lg';
+
+            analysisItem.innerHTML = `
+                    <h3 class="font-bold ${item.color}">${item.title}</h3>
+                    <p>${item.team} - ${item.value} ${item.title === 'مفاجأة اليوم' ? '' : 'أهداف متوقعة'}</p>
+                `;
+
+            analysisContainer.appendChild(analysisItem);
+        });
+    }
+
+    // إظهار رسالة للمستخدم
+    function showToast(message, type = 'success') {
+        // إزالة أي رسائل سابقة
+        document.querySelectorAll('.toast-message').forEach(el => el.remove());
+
+        const toast = document.createElement('div');
+        toast.className = `toast-message fixed bottom-4 right-4 ${type === 'success' ? 'bg-green-600' : 'bg-red-600'} text-white px-4 py-2 rounded-lg shadow-lg transition-opacity duration-300 z-50`;
+        toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} ml-2"></i> ${message}`;
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => {
+                toast.remove();
+            }, 300);
+        }, 3000);
+    }
+
+    // تحديث البيانات من المصادر الخارجية
+    async function refreshData() {
+        // إضافة تأثير التحديث
+        document.querySelectorAll('.live-pulse').forEach(el => {
+            el.classList.add('live-pulse');
+        });
+
+        try {
+            showToast('جاري تحديث البيانات من المصادر الخارجية...', 'info');
+
+            // جلب البيانات من المصادر الخارجية
+            const [matches, news] = await Promise.all([
+                fetchExternalMatches(),
+                fetchExternalNews()
+            ]);
+
+            // توليد التحليلات
+            const analysis = generateAIAnalysis();
+
+            // تحديث الواجهة
+            updateMatchesUI(matches);
+            updateNewsUI(news);
+            updateAiAnalysisUI(analysis);
+
+            // إظهار رسالة نجاح
+            showToast('تم تحديث بيانات المباريات والأخبار من المصادر الخارجية');
+        } catch (error) {
+            console.error('Error refreshing data:', error);
+            showToast('فشل في تحديث البيانات: ' + error.message, 'error');
+        }
+    }
+
+    // تهيئة المؤقتات والبيانات الأولية
+    function initialize() {
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+        setInterval(updateRefreshTimer, 1000);
+
+        // تحميل البيانات الأولية
+        refreshData();
+
+        // إضافة حدث النقر للتحديث اليدوي
+        document.getElementById('manual-refresh').addEventListener('click', () => {
+            countdown = 5;
+            updateRefreshTimer();
+        });
+    }
+
+    // بدء التطبيق عند تحميل الصفحة
+    window.addEventListener('load', initialize);
+</script>
+</body>
+</html>
